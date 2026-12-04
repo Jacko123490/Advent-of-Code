@@ -14,10 +14,12 @@ __copyright__ = __author__
 
 from pathlib import Path
 
-type Charset = dict[str, set[int]]  # (char, indices)
+type Charset = dict[str, set[int]]  # {char: indices}
 type Barcode = tuple[int, Charset]  # (len, character positions)
 
 
+# P1+2 Functions
+# -----------------------------------------------------------------------------
 def read_barcodes(file: Path) -> list[Barcode]:
     """Parse an input and convert it to a sequence of barcodes."""
     with file.open() as file:
@@ -79,18 +81,17 @@ def get_instructions(barcodes: list[Barcode]) -> list[str]:
     return [compute_min_sequence(barcode) for barcode in barcodes]
 
 
-input = Path("inputs/d4_input.txt")
-barcodes = read_barcodes(input)
-# print(barcodes)
-instructions = get_instructions(barcodes)
-solution = [len(instructions) for instructions in instructions]
-# print(list(zip(instructions, solution)))
-print(f"D4 P1: {sum(len(instructions) for instructions in instructions)}")  # 7960
+if __name__ == "__main__":
+    input_file = Path("inputs/d4_input.txt")
 
-# Repeat solution with single large input
-barcode = read_barcode(input)
-# print(barcode)
-instruction = compute_min_sequence(barcode)
-solution = len(instruction)
-# print((instruction, solution))
-print(f"D4 P2: {solution}")  # 1681
+    barcodes = read_barcodes(input_file)
+    # print(barcodes)
+    instructions = get_instructions(barcodes)
+    # print(list(zip(instructions, [len(instructions) for instructions in instructions])))
+    print(f"D4 P1: {sum(len(instructions) for instructions in instructions)}")  # 7960
+
+    barcode = read_barcode(input_file)
+    # print(barcode)
+    instruction = compute_min_sequence(barcode)
+    # print((instruction, len(instruction)))
+    print(f"D4 P2: {len(instruction)}")  # 1681
