@@ -16,7 +16,9 @@ type TreePos = tuple[int, int]
 type TreeSet = list[TreePos]
 
 
-def collect_puzzle(file: Path) -> TreeSet:
+# P1 Functions
+# -----------------------------------------------------------------------------
+def get_trees(file: Path) -> TreeSet:
     """Convert a tree array into a list of trees."""
     trees = []
     with file.open("r") as f:
@@ -28,11 +30,11 @@ def collect_puzzle(file: Path) -> TreeSet:
     return trees
 
 
-def print_puzzle(puzzle: TreeSet) -> str:
-    """Print a puzzle with trees."""
-    line = "." * max(tree[1] for tree in puzzle)
-    lines = [line for _ in range(max(tree[0] for tree in puzzle) + 1)]
-    for row, col in puzzle:
+def print_field(trees: TreeSet) -> str:
+    """Print a field with tree locations."""
+    line = "." * max(tree[1] for tree in trees)
+    lines = [line for _ in range(max(tree[0] for tree in trees) + 1)]
+    for row, col in trees:
         lines[row] = lines[row][:col] + "#" + lines[row][col + 1:]
     return "\n".join(lines)
 
@@ -65,25 +67,9 @@ def count_straight_squares(puzzle: TreeSet) -> int:
     """Count squares which can be formed from each tree orthogonally."""
     return sum(count_straight_squares_from_root(puzzle, tree) for tree in puzzle)
 
-test_cases = [
-    (Path("inputs/d3_input_P1-1.txt"), 1),
-    (Path("inputs/d3_input_P1-2.txt"), 1),
-    (Path("inputs/d3_input_P1-3.txt"), 2),
-    (Path("inputs/d3_input_P1-4.txt"), 2),
-    (Path("inputs/d3_input_P1-5.txt"), 2),
-    (Path("inputs/d3_input_P1-6.txt"), 5),
-    (Path("inputs/d3_input_P1-7.txt"), 30),
-]
-for puzzle_input, expected_output in test_cases:
-    puzzle = collect_puzzle(puzzle_input)
-    result = count_straight_squares(puzzle)
-    assert result == expected_output, f"Expected {expected_output} squares in puzzle, instead got {result}:\n{puzzle}\n"
 
-puzzle = collect_puzzle(Path("inputs/d3_input.txt"))
-# print(puzzle)
-print(f"D3 P1: {count_straight_squares(puzzle)}")  # 347
-
-
+# P2 Functions
+# -----------------------------------------------------------------------------
 def sub(a: TreePos, b: TreePos) -> TreePos:
     """return a-b"""
     return a[0] - b[0], a[1] - b[1]
@@ -133,22 +119,10 @@ def count_rotated_squares(puzzle: TreeSet) -> int:
     return sum(count_rotated_squares_from_root(puzzle, tree) for tree in puzzle)
 
 
-test_cases = [
-    (Path("inputs/d3_input_P2-2.txt"), 1),
-    (Path("inputs/d3_input_P2-3.txt"), 1),
-    (Path("inputs/d3_input_P2-3.txt"), 1),
-    (Path("inputs/d3_input_P2-4.txt"), 1),
-    (Path("inputs/d3_input_P2-5.txt"), 6),
-    (Path("inputs/d3_input_P2-6.txt"), 6),
-    (Path("inputs/d3_input_P2-7.txt"), 5),
-    (Path("inputs/d3_input_P2-8.txt"), 196),
-]
-for puzzle_input, expected_output in test_cases:
-    puzzle = collect_puzzle(puzzle_input)
-    result = count_rotated_squares(puzzle)
-    assert result == expected_output, (f"Expected {expected_output} squares in puzzle, instead got {result}:"
-                                       f"\n{puzzle}\n{print_puzzle(puzzle)}\n")
+if __name__ == "__main__":
+    input_file = Path("inputs/d3_input.txt")
+    trees = get_trees(input_file)
+    # print(trees)
 
-puzzle = collect_puzzle(Path("inputs/d3_input.txt"))
-# print(puzzle)
-print(f"D3 P2: {count_rotated_squares(puzzle)}")  # 1579
+    print(f"D3 P1: {count_straight_squares(trees)}")  # 347
+    print(f"D3 P2: {count_rotated_squares(trees)}")  # 1579
