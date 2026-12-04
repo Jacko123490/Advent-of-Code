@@ -11,32 +11,34 @@ __version__ = "1.0"
 __copyright__ = __author__
 
 from collections.abc import Iterator
+from pathlib import Path
 
+type Waypoint = str
+type Program = str
+type Steps = int
 WAYPOINT_SEQ = "roygbv"
 
 
-def get_next_waypoint() -> Iterator[str]:
+# P1 Functions
+# -----------------------------------------------------------------------------
+def get_program(file: Path) -> Program:
+    """Retrieve the program move sequence."""
+    with file.open() as f:
+        return f.read().strip()
+
+
+def get_next_waypoint() -> Iterator[Waypoint]:
+    """Return an infinite sequence of waypoints."""
     i = 0
     while True:
         yield WAYPOINT_SEQ[i % len(WAYPOINT_SEQ)]
         i += 1
 
 
-def get_furthest(current: str) -> str:
-    waypoints = get_next_waypoint()
-
-    # Loop to current position
-    curr_waypoint = next(waypoints)
-    while curr_waypoint != current:
-        curr_waypoint = next(waypoints)
-
-    # Loop to furthest character
-    for _ in range(len(WAYPOINT_SEQ) - 1):
-        char = next(waypoints)
-    return char
-
-
-def walk_path(program: str) -> list[int]:
+def walk_path(program: Program) -> list[Steps]:
+    """Iterate over waypoints according to the given program.
+    Returns the number steps taken by each instruction.
+    """
     steps = []
     waypoints = get_next_waypoint()
     next(waypoints)  # Use starting position
@@ -50,24 +52,48 @@ def walk_path(program: str) -> list[int]:
                 break
     return steps
 
-# Count numbers of each ID
-with open("inputs/d2_input.txt", "r") as file:
-    program = file.read().strip()
 
-steps = walk_path(program)
-print(f"Steps P1: {steps}")
-print(f"D2 P1: {sum(steps)}")  # 3880
+# P2 Functions
+# -----------------------------------------------------------------------------
+def get_furthest(current: Waypoint) -> Waypoint:
+    """Calculate the furthest waypoint from the current one."""
+    waypoints = get_next_waypoint()
 
-# Get sequence of waypoints to work out which instructions gets it the furthest next
-new_program = ""
-waypoints = get_next_waypoint()
-curr_waypoint = WAYPOINT_SEQ[0]
+    # Loop to current position
+    curr_waypoint = next(waypoints)
+    while curr_waypoint != current:
+        curr_waypoint = next(waypoints)
 
-while program:
-    new_program += curr_waypoint * program.count(curr_waypoint)
-    program = program.replace(curr_waypoint, "")
-    curr_waypoint = get_furthest(curr_waypoint)
+    # Loop to furthest character
+    for _ in range(len(WAYPOINT_SEQ) - 1):
+        char = next(waypoints)
+    return char
 
-steps = walk_path(new_program)
-print(f"Steps P2: {steps}")
-print(f"D2 P2: {sum(steps)}")  # 6391
+
+def reorganise_program(program: Program) -> Program:
+    """Rearrange the available instructions in 'program' to use the most number of steps."""
+    new_program = ""
+    curr_waypoint = WAYPOINT_SEQ[0]  # Start at first waypoint
+    while program:
+        # Move all entries for current waypoint from program -> new_program
+        #   (These will use the most number of steps out of the remaining entries)
+        new_program += curr_waypoint * program.count(curr_waypoint)  # Add to new
+        program = program.replace(curr_waypoint, "")  # Remove from old
+
+        # Find the furthest waypoint from current to get the next program entries for
+        curr_waypoint = get_furthest(curr_waypoint)
+    return new_program
+
+
+if __name__ == "__main__":
+    input_file = Path("inputs/d2_input.txt")
+    program = get_program(input_file)
+
+    steps = walk_path(program)
+    print(f"P1 Steps: {steps}")
+    print(f"D2 P1: {sum(steps)}")  # 3880
+
+    new_program = reorganise_program(program)
+    steps = walk_path(new_program)
+    print(f"Steps P2: {steps}")
+    print(f"D2 P2: {sum(steps)}")  # 6391
