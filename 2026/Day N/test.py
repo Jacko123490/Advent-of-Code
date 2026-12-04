@@ -1,0 +1,55 @@
+# -*- coding: utf-8 -*-
+"""
+Day <N> Reference Results
+4/12/2026 11:07 pm
+@author: Jacob Wilkinson
+"""
+__author__ = "Jacob Wilkinson"
+__email__ = "jacob.r.wilkinson45@gmail.com"
+__date__ = "4/12/2026 11:07 pm"
+__version__ = "1.0"
+__copyright__ = __author__
+
+from solution import *
+from test_utils import run_test_cases, TestCase
+
+type Solution = <Soln_Type>
+detailed = True
+
+
+def get_p1_soln(input_file: Path) -> Solution:
+    """Get <Solution>"""
+    print(<debug_data>)
+    pass
+
+
+def get_p2_soln(input_file: Path) -> Solution:
+    """Get <Solution>"""
+    print(<debug_data>)
+    pass
+
+
+def get_result(solution: Solution) -> int:
+    """Compute the puzzle result using the solution object."""
+    pass
+
+
+# Tests
+# -----------------------------------------------------------------------------
+def test_P1():
+    expected_solutions: list[TestCase[Solution]] = [
+        (Path("inputs/d<n>_input_ref-P1-1.txt"), <soln>, <result>)
+    ]
+    run_test_cases(expected_solutions, get_p1_soln, get_result, <n>, 1, detailed)
+
+
+def test_P2():
+    expected_solutions: list[TestCase[Solution]] = [
+        (Path("inputs/d<n>_input_ref-P2-1.txt"), <soln>, <result>)
+    ]
+    run_test_cases(expected_solutions, get_p2_soln, get_result, <n>, 2, detailed)
+
+
+if __name__ == "__main__":
+    test_P1()
+    test_P2()
