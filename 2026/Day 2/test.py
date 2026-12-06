@@ -51,7 +51,7 @@ def test_P1():
         (Path("inputs/d2_input_ref-P1-3.txt"), None, 30),
         (Path("inputs/d2_input_ref-P1-4.txt"), None, 35),
     ]
-    run_test_cases(expected_solutions, get_p1_soln, get_result_p1, 2, 1, detailed)
+    run_test_cases(expected_solutions, get_p1_soln, get_result_p1, day=2, problem=1, detailed=detailed)
 
 
 def test_P2():
@@ -61,7 +61,7 @@ def test_P2():
         (Path("inputs/d2_input_ref-P2-3.txt"), None, 55),
         (Path("inputs/d2_input_ref-P2-4.txt"), None, 103),
     ]
-    run_test_cases(expected_solutions, get_p2_soln, get_result_p2, 2, 2, detailed)
+    run_test_cases(expected_solutions, get_p2_soln, get_result_p2, day=2, problem=2, detailed=detailed)
 
 
 if __name__ == "__main__":

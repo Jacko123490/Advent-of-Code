@@ -42,14 +42,14 @@ def test_P1():
     expected_solutions: list[TestCase[Solution]] = [
         (Path("inputs/d1_input_ref.txt"), {76, 57, 43}, 186276)
     ]
-    run_test_cases(expected_solutions, get_p1_soln, get_result, 1, 1, detailed)
+    run_test_cases(expected_solutions, get_p1_soln, get_result, day=1, problem=1, detailed=detailed)
 
 
 def test_P2():
     expected_solutions: list[TestCase[Solution]] = [
         (Path("inputs/d1_input_ref.txt"), {45, 78, 55}, 193050)
     ]
-    run_test_cases(expected_solutions, get_p2_soln, get_result, 1, 2, detailed)
+    run_test_cases(expected_solutions, get_p2_soln, get_result, day=1, problem=2, detailed=detailed)
 
 
 if __name__ == "__main__":

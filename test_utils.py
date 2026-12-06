@@ -20,12 +20,14 @@ from pathlib import Path
 
 type TestCase[T] = tuple[Path, T | None, int]  # Single entry with an (input_file, expected_solution, expected_result)
 type TestFunc[T] = Callable[[Path], T]  # f(input_file) -> solution
+type SolutionValidator[T] = Callable[[T, T], bool]  # f(computed_solution, expected_solution) -> bool
 type ResultFunc[T] = Callable[[T], int]  # f(solution) -> result<int>
 
 
 def run_test_cases[SolutionType](test_cases: list[TestCase[SolutionType]],
                                  test_function: TestFunc[SolutionType],
                                  result_function: ResultFunc[SolutionType],
+                                 solution_validator: SolutionValidator[SolutionType] | None = None,
                                  day: int = 0, problem: int = 0,
                                  detailed: bool = False):
     """Run a collection of test cases and evaluate them against a set of expected solutions."""
@@ -37,7 +39,9 @@ def run_test_cases[SolutionType](test_cases: list[TestCase[SolutionType]],
         # Check Solutions
         solution = test_function(file)
         if expected_solution is not None:
-            assert solution == expected_solution, \
+            if solution_validator is None:
+                solution_validator = lambda x, y: x == y
+            assert solution_validator(solution, expected_solution), \
                 f"{file.stem} - Expected Soln: {expected_solution}, Actual Soln: {solution}"
         if detailed:
             print(f"\t\t- Solution: {solution}")

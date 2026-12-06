@@ -16,6 +16,7 @@ from pathlib import Path
 
 type Charset = dict[str, set[int]]  # {char: indices}
 type Barcode = tuple[int, Charset]  # (len, character positions)
+type Instruction = str
 
 
 # P1+2 Functions
@@ -52,7 +53,7 @@ def mod_charset(charset: Charset, n: int) -> Charset:
     return new_charset
 
 
-def compute_min_sequence(barcode: Barcode) -> str:
+def compute_min_sequence(barcode: Barcode) -> Instruction:
     """Compute the minimum repeatable sequence to reproduce the barcode"""
     charset = barcode[1]
     for seq_len in range(1, barcode[0] + 1):
@@ -76,7 +77,7 @@ def compute_min_sequence(barcode: Barcode) -> str:
     raise Exception("Could not compute sequence. Should not reach.")
 
 
-def get_instructions(barcodes: list[Barcode]) -> list[str]:
+def get_instructions(barcodes: list[Barcode]) -> list[Instruction]:
     """Parse a set of barcodes into a set of instructions to parse."""
     return [compute_min_sequence(barcode) for barcode in barcodes]
 
