@@ -71,7 +71,7 @@ def get_neighbors(map: LightMap, index: Index) -> set[int]:
     """Get the current set of lights neighboring an index on the map."""
     neighbors: set[int] = set()
     for adjacency in get_adjacencies(map, index):
-        if (light := map[tuple(adjacency)]) != 0:
+        if (light := int(map[tuple(adjacency)])) != 0:
             neighbors.add(light)
     return neighbors
 
@@ -116,7 +116,7 @@ def build_map(lights: LightGraph) -> LightMap:
         # - Collect free neighbors and unmapped connections
         connection_map: dict[int, tuple[list[Index], set[int]]] = {}  # Order data by number of connections each neighbor has
         for neighbor in get_adjacencies(map, index):
-            neighbor_light = map[tuple(neighbor)]
+            neighbor_light = int(map[tuple(neighbor)])
             if neighbor_light == 0:
                 neighbor_adj_count = len(list(get_adjacencies(map, neighbor)))
                 if neighbor_adj_count in connection_map:

@@ -28,19 +28,19 @@ type DependencyMap = dict[Var, set[Var]]
 # -----------------------------------------------------------------------------
 @dataclass
 class InstructionMap:
+    """Collection of instructions which cn be searched."""
     instructions: list[Instruction]
 
     def __iter__(self) -> Iterator[Instruction]:
         return iter(self.instructions)
 
     def get_instructions_by_name(self, name: Var) -> list[Instruction]:
+        """Retrieve all instructions in the collection with 'name'."""
         return [instruction for instruction in self.instructions if instruction.name == name]
 
     def get_simplest_instruction_by_name(self, name: Var) -> Instruction:
+        """Retrieve the instruction with 'name' that has the fewest dependents."""
         return min(self.get_instructions_by_name(name), key=lambda instruction: len(instruction.get_dependants()))
-
-    def get_instructions_containing_name(self, name: Var) -> list[Instruction]:
-        return [instruction for instruction in self.instructions if name in instruction.get_dependants()]
 
 
 @dataclass
@@ -101,6 +101,7 @@ class Instruction(ABC):
 
 
 class PositionInstruction(Instruction):
+    """Instruction which specifies the position directly."""
     position: Index
 
     def __init__(self, name: Var, position: Index):
@@ -121,6 +122,7 @@ class PositionInstruction(Instruction):
 
 
 class RelativeInstruction(Instruction):
+    """Instruction which specifies the position relative to a variable."""
     translation: Index
     relative: Var
 
@@ -144,6 +146,7 @@ class RelativeInstruction(Instruction):
 
 
 class BetweenInstruction(Instruction):
+    """Instruction which specifies the position in-between two variables."""
     neighbors: tuple[Var, Var]
 
     def __init__(self, name: Var, neighbors: tuple[Var, Var]):

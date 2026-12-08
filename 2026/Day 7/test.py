@@ -18,7 +18,7 @@ detailed = True
 
 
 def get_p1_soln(input_file: Path) -> Solution:
-    """Get the instruction map."""
+    """Get the computed set of positions for each variable. (By following instruction dependencies)"""
     instructions = get_instructions(input_file)
     positions: Positions = {}
     shovel = instructions.get_simplest_instruction_by_name("SHOVEL")
@@ -27,7 +27,7 @@ def get_p1_soln(input_file: Path) -> Solution:
 
 
 def get_p2_soln(input_file: Path) -> Solution:
-    """Get <Solution>"""
+    """Get the computed set of positions for each variable. (Using linear algebra)"""
     instructions = get_instructions(input_file)
     M, b, indices = build_solution_array(instructions)
     solution = solve_solution_array(M, b, indices)
@@ -46,7 +46,7 @@ def compare_positions(solutiona: Solution, solutionb: Solution) -> bool:
     return True
 
 
-def get_result(solution: Solution) -> int:
+def get_result(solution: Solution) -> str:
     """Compute the puzzle result using the solution object."""
     return ",".join(str(x) for x in solution["SHOVEL"])
 

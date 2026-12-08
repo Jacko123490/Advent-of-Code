@@ -31,40 +31,39 @@ def get_p2_soln(input_file: Path) -> Solution:
     return count_rotated_squares(trees)
 
 
-def get_result(solution: Solution) -> int:
+def get_result(solution: Solution) -> str:
     """Compute the puzzle result using the solution object."""
-    return solution
+    return str(solution)
 
 
 # Tests
 # -----------------------------------------------------------------------------
 def test_P1():
     expected_solutions: list[TestCase[Solution]] = [
-        (Path("inputs/d3_input_ref-P1-1.txt"), None, 1),
-        (Path("inputs/d3_input_ref-P1-2.txt"), None, 1),
-        (Path("inputs/d3_input_ref-P1-3.txt"), None, 1),
-        (Path("inputs/d3_input_ref-P1-4.txt"), None, 1),
-        (Path("inputs/d3_input_ref-P1-5.txt"), None, 2),
-        (Path("inputs/d3_input_ref-P1-6.txt"), None, 2),
-        (Path("inputs/d3_input_ref-P1-7.txt"), None, 2),
-        (Path("inputs/d3_input_ref-P1-8.txt"), None, 2),
-        (Path("inputs/d3_input_ref-P1-9.txt"), None, 5),
-        (Path("inputs/d3_input_ref-P1-10.txt"), None, 30),
+        (Path("inputs/d3_input_ref-P1-1.txt"), None, "1"),
+        (Path("inputs/d3_input_ref-P1-2.txt"), None, "1"),
+        (Path("inputs/d3_input_ref-P1-3.txt"), None, "1"),
+        (Path("inputs/d3_input_ref-P1-4.txt"), None, "1"),
+        (Path("inputs/d3_input_ref-P1-5.txt"), None, "2"),
+        (Path("inputs/d3_input_ref-P1-6.txt"), None, "2"),
+        (Path("inputs/d3_input_ref-P1-7.txt"), None, "2"),
+        (Path("inputs/d3_input_ref-P1-8.txt"), None, "2"),
+        (Path("inputs/d3_input_ref-P1-9.txt"), None, "5"),
+        (Path("inputs/d3_input_ref-P1-10.txt"), None, "30"),
     ]
     run_test_cases(expected_solutions, get_p1_soln, get_result, day=3, problem=1, detailed=detailed)
 
 
 def test_P2():
-
     expected_solutions: list[TestCase[Solution]] = [
-        (Path("inputs/d3_input_ref-P2-1.txt"), None, 1),
-        (Path("inputs/d3_input_ref-P2-2.txt"), None, 1),
-        (Path("inputs/d3_input_ref-P2-3.txt"), None, 1),
-        (Path("inputs/d3_input_ref-P2-4.txt"), None, 1),
-        (Path("inputs/d3_input_ref-P2-5.txt"), None, 6),
-        (Path("inputs/d3_input_ref-P2-6.txt"), None, 6),
-        (Path("inputs/d3_input_ref-P2-7.txt"), None, 5),
-        (Path("inputs/d3_input_ref-P2-8.txt"), None, 196),
+        (Path("inputs/d3_input_ref-P2-1.txt"), None, "1"),
+        (Path("inputs/d3_input_ref-P2-2.txt"), None, "1"),
+        (Path("inputs/d3_input_ref-P2-3.txt"), None, "1"),
+        (Path("inputs/d3_input_ref-P2-4.txt"), None, "1"),
+        (Path("inputs/d3_input_ref-P2-5.txt"), None, "6"),
+        (Path("inputs/d3_input_ref-P2-6.txt"), None, "6"),
+        (Path("inputs/d3_input_ref-P2-7.txt"), None, "5"),
+        (Path("inputs/d3_input_ref-P2-8.txt"), None, "196"),
     ]
     run_test_cases(expected_solutions, get_p2_soln, get_result, day=3, problem=2, detailed=detailed)
 

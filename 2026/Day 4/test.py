@@ -43,21 +43,21 @@ def validate_instruction(generic_instruction: Instruction, concrete_instruction:
     return True
 
 
-def get_result_p1(solution: SolutionP1) -> int:
+def get_result_p1(solution: SolutionP1) -> str:
     """Compute the puzzle result using the solution object."""
-    return sum(len(instructions) for instructions in solution)
+    return str(sum(len(instructions) for instructions in solution))
 
 
-def get_result_p2(solution: SolutionP2) -> int:
+def get_result_p2(solution: SolutionP2) -> str:
     """Compute the puzzle result using the solution object."""
-    return len(solution)
+    return str(len(solution))
 
 
 # Tests
 # -----------------------------------------------------------------------------
 def test_P1():
     expected_solutions: list[TestCase[SolutionP1]] = [
-        (Path("inputs/d4_input_ref-P1-1.txt"), ["rgb", "vr", "ovyvo", "bvbg", "b", "r"], 16)  # Generic solution: ["rgb", "vr", "o?yv?", "?vbg", "b", "?"]
+        (Path("inputs/d4_input_ref-P1-1.txt"), ["rgb", "vr", "ovyvo", "bvbg", "b", "r"], "16")  # Generic solution: ["rgb", "vr", "o?yv?", "?vbg", "b", "?"]
     ]
     run_test_cases(expected_solutions, get_p1_soln, get_result_p1,
                    lambda x, y: all(validate_instruction(xi, yi) for xi, yi in zip(x, y)),
@@ -66,7 +66,7 @@ def test_P1():
 
 def test_P2():
     expected_solutions: list[TestCase[SolutionP2]] = [
-        (Path("inputs/d4_input_ref-P2-1.txt"), "rrovbrgogryybvro", 16)  # Generic solution: "rrovbrgog?yy?vro"
+        (Path("inputs/d4_input_ref-P2-1.txt"), "rrovbrgogryybvro", "16")  # Generic solution: "rrovbrgog?yy?vro"
     ]
     run_test_cases(expected_solutions, get_p2_soln, get_result_p2, validate_instruction,
                    day=4, problem=2, detailed=detailed)

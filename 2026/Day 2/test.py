@@ -32,12 +32,12 @@ def get_p2_soln(input_file: Path) -> SolutionP2:
     return new_program
 
 
-def get_result_p1(solution: SolutionP1) -> int:
+def get_result_p1(solution: SolutionP1) -> str:
     """Compute the puzzle result using the solution object."""
-    return sum(solution)
+    return str(sum(solution))
 
 
-def get_result_p2(solution: SolutionP2) -> int:
+def get_result_p2(solution: SolutionP2) -> str:
     """Compute the puzzle result using the solution object."""
     return get_result_p1(walk_path(solution))
 
@@ -46,20 +46,20 @@ def get_result_p2(solution: SolutionP2) -> int:
 # -----------------------------------------------------------------------------
 def test_P1():
     expected_solutions: list[TestCase[SolutionP1]] = [
-        (Path("inputs/d2_input_ref-P1-1.txt"), [1, 3, 6, 1, 5], 16),
-        (Path("inputs/d2_input_ref-P1-2.txt"), None, 11),
-        (Path("inputs/d2_input_ref-P1-3.txt"), None, 30),
-        (Path("inputs/d2_input_ref-P1-4.txt"), None, 35),
+        (Path("inputs/d2_input_ref-P1-1.txt"), [1, 3, 6, 1, 5], "16"),
+        (Path("inputs/d2_input_ref-P1-2.txt"), None, "11"),
+        (Path("inputs/d2_input_ref-P1-3.txt"), None, "30"),
+        (Path("inputs/d2_input_ref-P1-4.txt"), None, "35"),
     ]
     run_test_cases(expected_solutions, get_p1_soln, get_result_p1, day=2, problem=1, detailed=detailed)
 
 
 def test_P2():
     expected_solutions: list[TestCase[SolutionP2]] = [
-        (Path("inputs/d2_input_ref-P2-1.txt"), "rrbbyy", 32),
-        (Path("inputs/d2_input_ref-P2-2.txt"), "rvvvbg", 33),
-        (Path("inputs/d2_input_ref-P2-3.txt"), None, 55),
-        (Path("inputs/d2_input_ref-P2-4.txt"), None, 103),
+        (Path("inputs/d2_input_ref-P2-1.txt"), "rrbbyy", "32"),
+        (Path("inputs/d2_input_ref-P2-2.txt"), "rvvvbg", "33"),
+        (Path("inputs/d2_input_ref-P2-3.txt"), None, "55"),
+        (Path("inputs/d2_input_ref-P2-4.txt"), None, "103"),
     ]
     run_test_cases(expected_solutions, get_p2_soln, get_result_p2, day=2, problem=2, detailed=detailed)
 

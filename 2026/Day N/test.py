@@ -29,7 +29,7 @@ def get_p2_soln(input_file: Path) -> Solution:
     pass
 
 
-def get_result(solution: Solution) -> int:
+def get_result(solution: Solution) -> str:
     """Compute the puzzle result using the solution object."""
     pass
 

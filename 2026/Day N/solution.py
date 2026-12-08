@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-2026 Day N Problems
+2026 Day <N> Problems
 4/12/2026 11:07 pm
 @author: Jacob Wilkinson
 """

@@ -31,20 +31,20 @@ def press_button(value: Display, button: str, digit_limit: bool = False) -> Disp
     try:
         result: int
         match button:
-            case s if match := re.fullmatch(r"\[(\d+)\]", s):
+            case s if match := re.fullmatch(r"\[(\d+)]", s):
                 digit = int(match.group(1))
                 result = digit if value == 0 else int(str(value) + str(digit))
-            case s if match := re.fullmatch(r"\[\*(\d+)\]", s):
+            case s if match := re.fullmatch(r"\[\*(\d+)]", s):
                 digit = int(match.group(1))
                 result = value * digit
-            case s if match := re.fullmatch(r"\[/(\d+)\]", s):
+            case s if match := re.fullmatch(r"\[/(\d+)]", s):
                 digit = int(match.group(1))
                 result = int(value / digit)
-            case s if match := re.fullmatch(r"\[(\d+)->(\d+)\]", s):
+            case s if match := re.fullmatch(r"\[(\d+)->(\d+)]", s):
                 result = int(str(value).replace(match.group(1), match.group(2)))
-            case s if re.fullmatch(r"\[oct\]", s):
+            case s if re.fullmatch(r"\[oct]", s):
                 result = int(f"{value:o}")
-            case s if re.fullmatch(r"\[bksp\]", s):
+            case s if re.fullmatch(r"\[bksp]", s):
                 screen = str(value)
                 result = 0 if len(screen) <= 1 else int(screen[:-1])
             case _:

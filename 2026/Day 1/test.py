@@ -31,23 +31,23 @@ def get_p2_soln(input_file: Path) -> Solution:
     return set(entry[0] for entry in sorted_ids[-3:])
 
 
-def get_result(solution: Solution) -> int:
+def get_result(solution: Solution) -> str:
     """Compute the puzzle result using the solution object."""
-    return prod(solution)
+    return str(prod(solution))
 
 
 # Tests
 # -----------------------------------------------------------------------------
 def test_P1():
     expected_solutions: list[TestCase[Solution]] = [
-        (Path("inputs/d1_input_ref.txt"), {76, 57, 43}, 186276)
+        (Path("inputs/d1_input_ref.txt"), {76, 57, 43}, "186276")
     ]
     run_test_cases(expected_solutions, get_p1_soln, get_result, day=1, problem=1, detailed=detailed)
 
 
 def test_P2():
     expected_solutions: list[TestCase[Solution]] = [
-        (Path("inputs/d1_input_ref.txt"), {45, 78, 55}, 193050)
+        (Path("inputs/d1_input_ref.txt"), {45, 78, 55}, "193050")
     ]
     run_test_cases(expected_solutions, get_p2_soln, get_result, day=1, problem=2, detailed=detailed)
 

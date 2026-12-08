@@ -18,10 +18,10 @@ __copyright__ = __author__
 from collections.abc import Callable
 from pathlib import Path
 
-type TestCase[T] = tuple[Path, T | None, int]  # Single entry with an (input_file, expected_solution, expected_result)
+type TestCase[T] = tuple[Path, T | None, str]  # Single entry with an (input_file, expected_solution, expected_result)
 type TestFunc[T] = Callable[[Path], T]  # f(input_file) -> solution
 type SolutionValidator[T] = Callable[[T, T], bool]  # f(computed_solution, expected_solution) -> bool
-type ResultFunc[T] = Callable[[T], int]  # f(solution) -> result<int>
+type ResultFunc[T] = Callable[[T], str]  # f(solution) -> result<int>
 
 
 def run_test_cases[SolutionType](test_cases: list[TestCase[SolutionType]],
