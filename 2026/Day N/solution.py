@@ -16,7 +16,7 @@ from pathlib import Path
 # P1 Functions
 # -----------------------------------------------------------------------------
 def get_<input>(file: Path) -> <Datatype>:
-    """Retrieve the program move sequence."""
+    """Retrieve <input>."""
     data = <datatype>
     with file.open() as f:
         for line in f:
