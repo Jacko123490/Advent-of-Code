@@ -3,3 +3,4 @@ scipy
 matplotlib
 sympy
 xcover
+mpmath<1.4.0  # Needed to fix dependency issues caused by sympy
