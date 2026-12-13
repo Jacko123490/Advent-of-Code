@@ -12,14 +12,14 @@ __copyright__ = __author__
 
 import itertools
 import math as m
-from abc import ABC
+from abc import ABC, abstractmethod
 from collections import defaultdict
 from collections.abc import Iterator
 from copy import deepcopy
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Literal
+from typing import Literal, override
 
 # Simple Types
 type Instructions = str  # A sequence of robot commands
@@ -32,10 +32,13 @@ type IndependentRegion[T: SparseGraph] = list[T]  # Collection of mazes within a
 type Weight = int  # Graph weights between maze nodes (number of instructions to get between nodes)
 type EdgeData = tuple[Weight, Direction]  # Data associated with every graph edge
 type Edges[Key] = dict[Key, EdgeData]  # Collection of edges for a node
+type LinkedPath[Key] = dict[Key, Key]  # Linkedlist mapping of a path, used to track current shortest paths to each node
+type MazePath[Key] = list[Key]  # The list of indices indicating the path taken through a graph
+type DistanceMap = dict[Index, int]  # The distance from each index in a map to a goal
+
 type MazeDisplay = list[list[Tile]]  # Raw text representation of a Maze
 type Neighbor = tuple[Index, *EdgeData]  # Data corresponding to a neighbour index of a Graph node
 type Neighbors = Edges[Index]  # Collection of Neighbours for a Graph Node
-type MazePath = list[Index]  # The list of indices indicating the path taken through a graph
 
 WALL = "#"
 PATH = "."
@@ -49,6 +52,11 @@ class Direction(Enum):
     d = "d"
     l = "l"
     r = "r"
+
+    def __iter__(self) -> Iterator[Direction]:
+        """Iterate over all 4 directions clockwise starting from the current one."""
+        for i in range(4):
+            yield self.rotate(i)
 
     def flip(self) -> Direction:
         """Reverse the direction."""
@@ -99,20 +107,100 @@ class Direction(Enum):
 
 
 class Graph[Key](ABC):
+    """Base class for a graph."""
     graph: dict[Key, Edges[Key]]
+
+    def __init__(self):
+        self.graph = {}
 
     def __getitem__(self, item: Index) -> Edges[Key]:
         """Retrieve the set of edges connected to 'index'."""
         return self.graph[item]
 
-    def __call__(self, node: Index, edge: Index) -> tuple[Key, *EdgeData]:
+    def __call__(self, node: Key, edge: Key) -> tuple[Key, *EdgeData]:
         """Retrieve the edge defined by 'node' -> 'edge'."""
         return edge, *self.graph[node][edge]
 
-    def __iter__(self) -> Iterator[tuple[Index, Edges[Key]]]:
+    def __iter__(self) -> Iterator[tuple[Key, Edges[Key]]]:
         """Iterate over all (node, edges) pairs in the graph."""
         for node, neighbors in self.graph.items():
             yield node, neighbors
+
+    # Pathfinding
+    @abstractmethod
+    def get_edges(self, index: Key) -> Iterator[tuple[Key, *EdgeData]]:
+        """Return each edge reachable from a node."""
+        pass
+
+    @abstractmethod
+    def h(self, node: Key, end: Key) -> float:
+        """Search algorithm heuristic."""
+        pass
+
+    @abstractmethod
+    def generate_path(self, start: Key, end: Key) -> MazePath[Key]:
+        """Solve the maze between 'start' and 'finish'."""
+        pass
+
+    @classmethod
+    def construct_path(cls, path_map: LinkedPath[Key], end_node: Key) -> MazePath[Key]:
+        """Reconstruct a path by following a map of the cheapest node links.
+        Starts at the endpoint and follows the map back through the recorded cheapest links.
+        """
+        path: MazePath[Key] = [end_node]
+        while end_node in path_map:
+            end_node = path_map[end_node]
+            path.insert(0, end_node)
+        return path
+
+    def a_star_path(self, start: Key, end: Key) -> MazePath[Key]:
+        """Uses A* algorithm to solve the maze."""
+        discovered_nodes: list[Key] = [start]  # Nodes to check next steps for
+        path_map: LinkedPath[Key] = {}  # Maps cheapest step to make from each recorded node to the next.
+
+        # Weight functions
+        g_score: dict[Key, float] = defaultdict(lambda: float('inf'))
+        g_score[start] = 0
+        f = lambda node: g_score[node] + self.h(node, end)
+
+        # Step check map nodes
+        while discovered_nodes:
+            # Get closest node
+            node = discovered_nodes.pop(discovered_nodes.index(min(discovered_nodes, key=lambda node: f(node))))
+
+            if node == end:
+                return self.construct_path(path_map, end)
+
+            for neighbor_index, weight, direction in self.get_edges(node):
+                projected_score = g_score[node] + weight
+                if projected_score < g_score[neighbor_index]:  # Located a better path
+                    path_map[neighbor_index] = node
+                    g_score[neighbor_index] = projected_score
+                    if neighbor_index not in discovered_nodes:
+                        discovered_nodes.append(neighbor_index)
+        raise Exception("No path found")
+
+    def djikstra_path(self, start: Key, end: Key) -> MazePath[Key]:
+        """Base path finding algorithm to find optimal solution.
+        (Used to validate/compare solutions)
+        """
+        distances: dict[Key, float] = {index: 0 if index == start else float("inf") for index in self.graph}  # Distance of each vertex fom the start
+        path_map: LinkedPath[Key] = {}  # Maps cheapest step to make from each recorded node to the next.
+        unvisited: set[Key] = set(index for index in self.graph)
+
+        while unvisited:
+            # Pop element with shortest distance
+            node = min(unvisited, key=lambda index: distances[index])
+            unvisited.remove(node)
+
+            # Check each neighbour and update distances
+            for neighbor_index, weight, direction in self.get_edges(node):
+                relative_distance = distances[node] + weight
+                if relative_distance < distances[neighbor_index]:
+                    distances[neighbor_index] = relative_distance
+                    path_map[neighbor_index] = node
+        # After traversing whole map, compute shortest path
+        return self.construct_path(path_map, end)
 
 
 # P1 Functions
@@ -202,7 +290,7 @@ class SparseGraph(Graph[Index]):
     maze: Maze
 
     def __init__(self, maze: Maze):
-        self.graph = {}
+        super().__init__()
         self.maze = maze
         nodes: set[Index] = {maze.start}
         while nodes:
@@ -229,78 +317,22 @@ class SparseGraph(Graph[Index]):
         """Calculate all directions at this node with existing edges."""
         return set(direction for weight, direction in self.graph[node].values())
 
-    def get_neighbors(self, index: Index) -> Iterator[Neighbor]:
-        """Return each neighbour edge reachable from a node."""
-        for neighbor_index, (weight, direction) in self.graph[index].items():
-            yield neighbor_index, weight, direction
-
     # Pathfinding
-    @classmethod
-    def h(cls, start: Index, end: Index) -> float:
+    @override
+    def get_edges(self, index: Index) -> Iterator[tuple[Index, *EdgeData]]:
+        for neighbor_index, edge_data in self.graph[index].items():
+            yield neighbor_index, *edge_data
+
+    @override
+    def h(self, node: Index, end: Index) -> float:
         """Search algorithm heuristic, uses manhattan distance between nodes to define weights."""
-        return abs(start[0] - end[0]) + abs(start[1] - end[1])
+        return abs(node[0] - end[0]) + abs(node[1] - end[1])
 
-    @classmethod
-    def construct_path(cls, path_map: dict[Index, Index], end_node: Index) -> MazePath:
-        """Reconstruct a path by following a map of the cheapest node links.
-        Starts at the endpoint and follows the map back through the recorded cheapest links.
-        """
-        path: MazePath = [end_node]
-        while end_node in path_map:
-            end_node = path_map[end_node]
-            path.insert(0, end_node)
-        return path
+    @override
+    def generate_path(self, start: Index, end: Index) -> MazePath[Index]:
+        return self.a_star_path(start, end)
 
-    def generate_path(self, start: Index, end: Index) -> MazePath:
-        """Uses A* algorithm to solve the maze between 'start' and 'finish'."""
-        discovered_nodes: list[Index] = [start]  # Nodes to check next steps for
-        path_map: dict[Index, Index] = {}  # Maps cheapest step to make from each recorded node to the next.
-
-        # Weight functions
-        g_score: dict[Index, float] = defaultdict(lambda: float('inf'))
-        g_score[start] = 0
-        f = lambda node: g_score[node] + self.h(node, end)
-
-        # Step check map nodes
-        while discovered_nodes:
-            # Get closest node
-            node = discovered_nodes.pop(discovered_nodes.index(min(discovered_nodes, key=lambda node: f(node))))
-
-            if node == end:
-                return self.construct_path(path_map, end)
-
-            for neighbor_index, weight, direction in self.get_neighbors(node):
-                projected_score = g_score[node] + weight
-                if projected_score < g_score[neighbor_index]:  # Located a better path
-                    path_map[neighbor_index] = node
-                    g_score[neighbor_index] = projected_score
-                    if neighbor_index not in discovered_nodes:
-                        discovered_nodes.append(neighbor_index)
-        raise Exception("No path found")
-
-    def djikstras_path(self, start: Index, end: Index) -> MazePath:
-        """Simple solution guaranteed to work.
-        (Used to validate/compare solutions)
-        """
-        distances: dict[Index, float] = {index: 0 if index == start else float("inf") for index in self.graph}  # Distance of each vertex fom the start
-        path_map: dict[Index, Index] = {}  # Maps cheapest step to make from each recorded node to the next.
-        unvisited: set[Index] = set(index for index in self.graph)
-
-        while unvisited:
-            # Pop element with shortest distance
-            node = min(unvisited, key=lambda index: distances[index])
-            unvisited.remove(node)
-
-            # Check each neighbour and update distances
-            for neighbor_index, weight, direction in self.get_neighbors(node):
-                relative_distance = distances[node] + weight
-                if relative_distance < distances[neighbor_index]:
-                    distances[neighbor_index] = relative_distance
-                    path_map[neighbor_index] = node
-        # After traversing whole map, compute shortest path
-        return self.construct_path(path_map, end)
-
-    def generate_steps(self, path: MazePath) -> Instructions:
+    def generate_steps(self, path: MazePath[Index]) -> Instructions:
         """Generate the steps required to follow the path provided.
         Uses edge weighting and directions to compute instruction set required.
         """
@@ -333,24 +365,27 @@ def get_regions[T: SparseGraph](file: Path, graph_type: type[T] = SparseGraph) -
     return regions
 
 
-def get_instruction_set(graph: SparseGraph) -> Instructions:
+def get_single_instruction_set(graph: SparseGraph) -> tuple[MazePath[Index], Instructions]:
     """Solve the maze and get the instruction set."""
     maze = graph.maze
     path = graph.generate_path(maze.start, maze.end)
-    # path = graph.djikstras_path(start, end)  # Test full case
-    draw_path(graph, path, StrColour.BLUE)
-    return graph.generate_steps(path)
+    # path = graph.djikstra_path(start, end)  # Test full case
+    return path, graph.generate_steps(path)
 
 
-def compute_all_instructions(regions: list[IndependentRegion]) -> list[list[Instructions]]:
+def compute_all_individual_instructions(regions: list[IndependentRegion[SparseGraph]]) -> list[list[Instructions]]:
     """Compute instructions for every robot in all regions."""
-    instructions: list[list[Instructions]] = []
+    instruction_set: list[list[Instructions]] = []
     for region in regions:
+        paths: list[MazePath[Index]] = []
         region_instructions: list[Instructions] = []
-        instructions.append(region_instructions)
+        instruction_set.append(region_instructions)
         for graph in region:
-            region_instructions.append(get_instruction_set(graph))
-    return instructions
+            path, instructions = get_single_instruction_set(graph)
+            region_instructions.append(instructions)
+            paths.append(path)
+        display_maze_solution(region, paths, StrColour.BLUE)
+    return instruction_set
 
 
 # P2 Functions
@@ -376,11 +411,26 @@ class DenseGraph(SparseGraph):
                     if neighbor_index not in self.graph and neighbor_index not in nodes:
                         nodes.add(neighbor_index)
 
+    def generate_distance_map(self, end: Index) -> DistanceMap:
+        """Determine the distance map to a goal for this graph."""
+        distance_map: DistanceMap = {end: 0}
+        to_search: set[Index] = {end}
+        while to_search:
+            node = to_search.pop()
 
-@dataclass
+            for neighbor_node, weight, direction in self.get_edges(node):
+                if neighbor_node not in distance_map and neighbor_node not in to_search:
+                    to_search.add(neighbor_node)
+                    distance_map[neighbor_node] = distance_map[node] + weight
+        return distance_map
+
+
 class LinkedRegion(Graph[SuperIndex]):
     """A collection of mazes in a region.
     Represents a supergraph of the combined states in each contained graph.
+    Due to complexity of supergraph, initialisation does not build whole object,
+    instead discovered edges are built as they are reached using a search algorithm.
+    This means that any identified paths should be queriable after generation.
 
     Excusing poor notation:
     - Every node becomes a set of the positions in each subgraph:
@@ -391,9 +441,100 @@ class LinkedRegion(Graph[SuperIndex]):
     SG(E: K -> K + D) => {{{G1(K), G2(K), ...}, {G1(K + D), G2(K + D), ...}}, ...}
     """
     graphs: list[DenseGraph]
+    distance_maps: list[DistanceMap]
 
     def __init__(self, graphs: list[DenseGraph]):
-        # TODO
+        super().__init__()
+        self.graphs = graphs
+        self.distance_maps = [{} for _ in graphs]
+
+    # Pathfinding
+    def start(self) -> SuperIndex:
+        """Starting Superindex for Region."""
+        return tuple(graph.maze.start for graph in self.graphs)
+
+    def end(self) -> SuperIndex:
+        """Starting Superindex for Region."""
+        return tuple(graph.maze.end for graph in self.graphs)
+
+    def generate_steps(self, path: MazePath[SuperIndex]) -> Instructions:
+        """Generate the steps required to follow the path provided.
+        Uses edge weighting and directions to compute instruction set required.
+        """
+        steps: Instructions = ""
+        for start, end in itertools.pairwise(path):
+            end, weight, direction = self(start, end)
+            steps += direction.value.upper()
+        return steps
+
+    @override
+    def get_edges(self, index: SuperIndex) -> Iterator[tuple[SuperIndex, *EdgeData]]:
+        moves: dict[Direction, list[None | tuple[Index, *EdgeData]]] = {direction: [] for direction in Direction.l}
+        # Get direction each robot will move and work out SuperEdge
+        for i, (graph, index_i) in enumerate(zip(self.graphs, index)):
+            # Fill out default entries
+            for direction, neighbor_list in moves.items():
+                neighbor_list.append(None)
+
+            # Update actual edges
+            for neighbor_index, weight, direction in graph.get_edges(index_i):
+                moves[direction][i] = (neighbor_index, weight, direction)
+
+        # Combine and yield edges from each graph into SuperEdge for each movement direction
+        for edge in moves.values():
+            if not all(entry is None for entry in edge):  # Only return edges where at least one robot moves
+                # Build neighbour node using steps taken in each graph
+                indices: list[Index] = []
+                for entry, index_i in zip(edge, index):
+                    if entry is None:  # Robot did not move, use same index
+                        indices.append(index_i)
+                    else:  # Update edge for robot movement
+                        neighbor_index, weight, direction = entry
+                        indices.append(neighbor_index)
+
+                # Update graph with discovered node
+                neighbor_index = tuple(indices)
+                if index not in self.graph:
+                    self.graph[index] = {}
+                self.graph[index][neighbor_index] = (1, direction)
+                yield neighbor_index, 1, direction
+
+    @override
+    def h(self, node: SuperIndex, end: SuperIndex) -> float:
+        """Search algorithm heuristic, uses maximum distance to end across all robots.
+        Since we have multiple agents summing the manhattan distance overestimates
+        the total distance to complete the maze, which breaks the heuristic contract for A*.
+
+        Instead we can use the fact that we can pre-compute the known distance from each maze to the goal.
+        The heuristic is then the furthest distance for each robot to the goal in their own mazes.
+        """
+        return max(distance_map[start_i] for distance_map, start_i in zip(self.distance_maps, node))
+
+    @override
+    def generate_path(self, start: SuperIndex, end: SuperIndex) -> MazePath[SuperIndex]:
+        """Uses IDA* algorithm to solve the maze between 'start' and 'finish'."""
+        # Generate distance maps for each maze
+        self.distance_maps = [graph.generate_distance_map(end_i) for graph, end_i in zip(self.graphs, end)]
+        return self.a_star_path(start, end)
+
+
+def get_broadcast_instruction_set(region: LinkedRegion) -> Instructions:
+    """Solve the maze and get the instruction set."""
+    path = region.generate_path(region.start(), region.end())
+    paths = [list(path_i) for path_i in zip(*path)]
+    instructions = region.generate_steps(path)
+
+    print(f"Instructions: {instructions}")
+    display_maze_solution(region.graphs, paths, StrColour.BLUE)
+    return instructions
+
+
+def compute_all_linked_instructions(regions: list[LinkedRegion]) -> list[Instructions]:
+    """Compute instructions for every robot in all regions."""
+    instructions: list[Instructions] = []
+    for region in regions:
+        instructions.append(get_broadcast_instruction_set(region))
+    return instructions
 
 
 # Debug
@@ -430,13 +571,17 @@ class StrStyle(Enum):
         return f"{self.value[2]};"
 
 
-def draw_path(graph: SparseGraph, path: MazePath, colour: StrColour):
+def draw_maze_solution(graph: SparseGraph, path: MazePath[Index], colour: StrColour) -> MazeDisplay:
+    """Draw a path through a Maze"""
     maze = graph.maze
     drawing = deepcopy(maze.maze)
 
     # Draw all edges
     in_direction = None
     for start, end in itertools.pairwise(path):
+        if start == end:  # Handle case where a robot is given an instruction where it cant move
+            continue
+
         end, weight, out_direction = graph(start, end)
         while True:
             # Calculate line segment
@@ -453,23 +598,49 @@ def draw_path(graph: SparseGraph, path: MazePath, colour: StrColour):
 
     drawing[path[0][0]][path[0][1]] = colour.colour_string(ROBOT, StrStyle.BOLD)
     drawing[path[-1][0]][path[-1][1]] = colour.colour_string(SHELTER, StrStyle.BOLD)
+    return drawing
 
-    # Print maze
+
+def draw_maze_solutions(graphs: list[SparseGraph], paths: list[MazePath[Index]], colour: StrColour) -> MazeDisplay:
+    """Draw Simultaneous paths through all mazes in a region."""
+    drawing: MazeDisplay = []
+    for graph, path in zip(graphs, paths):
+        drawing_i = draw_maze_solution(graph, path, colour)
+
+        # Concatenate drawing_i to drawing
+        for j, line in enumerate(drawing_i):
+            if j >= len(drawing):
+                drawing.append([])
+            drawing[j].extend(line)
+    return drawing
+
+
+def display_maze_solution(graphs: list[SparseGraph], path: list[MazePath[Index]], colour: StrColour):
+    """Draw a path through a Maze"""
+    drawing = draw_maze_solutions(graphs, path, colour)
     print("\n".join("".join(line) for line in drawing))
 
 
 if __name__ == "__main__":
     input_file = Path("inputs/d10_input.txt")
-    regions = get_regions(input_file)
 
-    instructions = compute_all_instructions(regions)
+    regions = get_regions(input_file)
+    instructions = compute_all_individual_instructions(regions)
+    '''Instructions: [['RRRRRRDDDDDD', 'RRRRDDDDLLDDRRRR', 'DDRRRRRRDDDD', 'DDDDRRRRUUUURRDDDDDD'],
+                   ['DDDDRRRR', 'DDRRRRDD', 'RRDDRRDD', 'RRRRDDDD', 'RRRRDDDD', 'RRRRDDDD', 'RRRRDDDD', 'RRDDDDRR', 'RRRRDDDD', 'RRDDRRDD', 'DDDDRRRR', 'RRRRDDDD'],
+                   ['DDDDDDRRRRRR', 'RRDDLLDDRRDDRRRR', 'RRRRRRDDDDDD', 'DDRRRRUURRDDDDDD', 'DDDDDDRRRRRR'],
+                   ['DDRRRRUURRRRRRRRRRDDLLDDDDLLDDRRRRDDDDDD', 'DDDDRRDDLLDDRRDDRRRRDDLLDDRRRRRRRRRR', 'DDRRDDRRRRRRUUUURRDDDDRRUURRDDDDDDDDDDLLDDRR'],
+                   ['DDRRDDRRRRUURRRRUURRRRRRDDDDDDDDDDLLDDLLDDDDRRDDDDRRUUUURRDDRRRRUUUULLUURRUULLLLUURRRRUUUUUURRDDRRRRUULLUURRRRRRRRDDRRDDLLDDDDRRDDRRDDDDRRRRDDLLLLDDLLDDDDLLLLDDLLDDDDRRDDDDLLUULLUUUUUUUUUULLDDLLLLDDRRDDRRDDDDDDRRDDLLLLLLDDLLLLLLUULLLLLLUULLLLDDLLDDRRDDDDLLDDDDDDRRRRRRUULLLLUURRRRRRDDDDRRRRRRUUUULLDDLLUUUULLUULLUURRRRDDRRDDRRRRRRDDLLDDRRDDRRUUUUUURRUULLUURRRRDDRRUUUURRDDDDRRDDDDDDDDRRUUUURRRRUULLUUUUUURRUURRDDRRDDLLLLDDRRRRDDDDLLDDLLLLDDRRRRRRUURRDD',
+                    'RRRRDDLLLLDDDDDDRRDDLLDDDDDDDDDDRRRRRRDDDDLLLLLLDDRRDDDDRRDDLLDDDDDDRRRRUURRRRRRUURRDDRRDDRRUUUURRDDDDDDDDLLLLUULLUULLLLDDDDLLLLUULLDDDDDDRRUURRRRRRUURRDDRRRRDDRRUURRDDRRRRUURRDDRRRRRRRRUULLUUUURRRRUUUURRDDRRDDDDRRDDDDRR']]'''
     print(f"Instructions: {instructions}")
     print(f"D10 P1: {m.prod(sum(len(instruction) 
                                 for instruction in region_instructions) 
                             for region_instructions in instructions)}")  # 31585075200
 
-    regions: list[Region[DenseGraph]] = get_regions(input_file, DenseGraph)
-    <data> = get_<input> (input_file)
-    <solution> = <compute_soln> (<data>)
-    print(f"<solution>: {<solution>}")
-    print(f"D10 P2: {<result>}")  # <result>
+    regions: list[LinkedRegion] = [LinkedRegion(graphs) for graphs in get_regions(input_file, DenseGraph)]
+    instructions = compute_all_linked_instructions(regions)
+    print(f"Instructions: {instructions}")
+    '''Instructions: ['DDDDRUURRRUUUURRDRDDDLLDDRRRRD', 'RRRRDDRDUULLDLDLDDRRRRDD', 'DDRRDDRLLDDRRDDRUURRDDDDDRD',
+                   'DDDRRRDRUURRDDRRRRRRUUUURRDDLLDDRRDUURRDDDLLDDRRRRDDDDDLLDDRRRRRRRRRR',
+                   'DDRRDDRRDRRUULRDRRRUULRDRRRRRDDLLLLDDDDDDRRDDLLDDLLDDDDRRDDDDRRUUUURRDDRRRRUUUULLUURRDDDUULDDDLLLULLLURDDDRRDDDDRUUUUUURRDDLLDDDDDDRRRRUULLUURRRRRRRUURDDRRDDLLDDDDRRDDRRDDDDRRUUUURRDDLLLLDDLLDDDDLLLLDDLLDDDDRRDDDDLLUULLUUUUUUUUUULLDDLLLLDDRRDDRRDDDDDDRRDDLLLLLLDDLLLLLLUULLLLLLUULLLLDDLLDDRRDDDDLLDDDDDDRRRRRRUULLLLUURRRRRRDDDDRRRRRRUUUULLDDLLUUUULLUULLUURRRRDDRRDDRRRRRRDDLLDDRRDDRRUUUUUURRUULLUURRRRDDRRUURRUURRDDDDRRDDDDDDDDRRUUUURRRRUULLUUUUUURRRRUUUURRDDRRDDLLLLDDRRRRDDDDLLDDLLLLDDRRRRRRRUURRDD']'''
+    print(f"D10 P2: {m.prod(len(instruction) for instruction in instructions)}")  # 670680000
